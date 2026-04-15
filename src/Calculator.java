@@ -1,19 +1,19 @@
 import java.awt.*;
-import java.awt.event.*;
-import java.util.Arrays;
+import java.util.Set;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 
 public class Calculator {
-    int calcWidth = 360;
-    int calcHeight = 540;
+    private final int calcWidth = 360;
+    private final int calcHeight = 540;
+    private boolean isResult = false;
 
-    Color lightGray = new Color(95, 99, 104);
-    Color coldGray = new Color(128, 134, 139);
-    Color darkGray = new Color(60, 64, 67);
-    Color lightGreen = new Color(19, 101, 53);
+    private final Color lightGray = new Color(95, 99, 104);
+    private final Color coldGray = new Color(128, 134, 139);
+    private final Color darkGray = new Color(60, 64, 67);
+    private final Color lightGreen = new Color(19, 101, 53);
 
-    String[] buttonValues = {
+    private final String[] buttonValues = {
             "AC", "+/-", "%", "÷",
             "7", "8", "9", "×",
             "4", "5", "6", "-",
@@ -21,20 +21,19 @@ public class Calculator {
             "0", ".", "√", "="
     };
 
-    String[] rightSymbols = { "÷", "×", "-", "+", "=" };
-    String[] topSymbols = { "AC", "+/-", "%" };
+    private final Set<String> rightSymbols = Set.of("÷", "×", "-", "+", "=");
+    private final Set<String> topSymbols = Set.of("AC", "+/-", "%");
 
-    JFrame frame = new JFrame("Calculator");
-    JLabel displayLabel = new JLabel();
-    JPanel displayPanel = new JPanel();
-    JPanel buttonsPanel = new JPanel();
+    private final JFrame frame = new JFrame("Calculator");
+    private final JLabel displayLabel = new JLabel();
+    private final JPanel displayPanel = new JPanel();
+    private final JPanel buttonsPanel = new JPanel();
 
-    String A = "0";
-    String operator = null;
-    String B = null;
+    private String A = "0";
+    private String operator = null;
+    private String B = null;
 
     Calculator() {
-        frame.setVisible(true);
         frame.setSize(calcWidth, calcHeight);
         frame.setLocationRelativeTo(null);
         frame.setResizable(false);
@@ -56,17 +55,19 @@ public class Calculator {
         buttonsPanel.setBackground(lightGray);
         frame.add(buttonsPanel);
 
-        for(int i = 0; i < buttonValues.length; i++) {
+        Font buttonFont = new Font("Arial", Font.PLAIN, 30);
+
+        for (int i = 0; i < buttonValues.length; i++) {
             JButton button = new JButton();
             String buttonValue = buttonValues[i];
-            button.setFont(new Font("Arial", Font.PLAIN, 30));
+            button.setFont(buttonFont);
             button.setText(buttonValue);
             button.setFocusable(false);
             button.setBorder(new LineBorder(lightGray));
-            if (Arrays.asList(topSymbols).contains(buttonValue)) {
+            if (topSymbols.contains(buttonValue)) {
                 button.setBackground(coldGray);
                 button.setForeground(Color.white);
-            } else if (Arrays.asList(rightSymbols).contains(buttonValue)) {
+            } else if (rightSymbols.contains(buttonValue)) {
                 button.setBackground(lightGreen);
                 button.setForeground(Color.white);
             } else {
@@ -75,82 +76,121 @@ public class Calculator {
             }
             buttonsPanel.add(button);
 
-            button.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    JButton button = (JButton) e.getSource();
-                    String buttonValue = button.getText();
-                    if (Arrays.asList(rightSymbols).contains(buttonValue)) {
-                        if (buttonValue.equals("=")) {
-                            if (A != null) {
-                                B = displayLabel.getText();
-                                double numA = Double.parseDouble(A);
-                                double numB = Double.parseDouble(B);
-
-                                if (operator.equals("+")) {
-                                    displayLabel.setText(removeZeroDecimal(numA + numB));
-                                } else if (operator.equals("-")) {
-                                    displayLabel.setText(removeZeroDecimal(numA - numB));
-                                } else if (operator.equals("×")) {
-                                    displayLabel.setText(removeZeroDecimal(numA * numB));
-                                } else if (operator.equals("÷")) {
-                                    displayLabel.setText(removeZeroDecimal(numA / numB));
-                                }
-
-                                clearAll();
-                            }
-                        } else if ("+-×÷".contains(buttonValue)) {
-                            if (operator == null) {
-                                A = displayLabel.getText();
-                                displayLabel.setText("0");
-                                B = "0";
-                            }
-                            operator = buttonValue;
-                        }
-                    } else if (Arrays.asList(topSymbols).contains(buttonValue)) {
-                        if (buttonValue.equals ("AC")) {
-                            clearAll();
-                            displayLabel.setText("0");
-                        } else if (buttonValue.equals("+/-")) {
-                            double numDisplay = Double.parseDouble(displayLabel.getText());
-                            numDisplay *= -1;
-                            displayLabel.setText(removeZeroDecimal(numDisplay));
-                        } else if (buttonValue.equals("%")) {
-                            double numDisplay = Double.parseDouble(displayLabel.getText());
-                            numDisplay /= 100;
-                            displayLabel.setText(removeZeroDecimal(numDisplay));
-                        }
-                    } else { // Digits, . or √
-                        if (buttonValue.equals(".")) {
-                            if (!displayLabel.getText().contains(".")) {
-                                displayLabel.setText(displayLabel.getText() + buttonValue);
-                            }
-                        } else if (buttonValue.equals("√")) {
-                            double numDisplay = Double.parseDouble(displayLabel.getText());
-                            if (numDisplay >= 0) {
-                                numDisplay = Math.sqrt(numDisplay);
-                                displayLabel.setText(removeZeroDecimal(numDisplay));
-                            }
-                        } else if ("0123456789".contains(buttonValue)) {
-                            if (displayLabel.getText().equals("0")) {
-                                displayLabel.setText(buttonValue);
-                            } else {
-                                displayLabel.setText(displayLabel.getText() + buttonValue);
-                            }
-                        }
-                    }
-                }
-            });
+            button.addActionListener(e -> handleButtonClick(((JButton) e.getSource()).getText()));
         }
 
+        frame.setVisible(true);
     }
 
-    void clearAll() {
+    private void handleButtonClick(String value) {
+        if (rightSymbols.contains(value)) {
+            handleOperator(value);
+        } else if (topSymbols.contains(value)) {
+            handleTopSymbol(value);
+        } else {
+            handleInput(value);
+        }
+    }
+
+    private void handleOperator(String value) {
+        if (value.equals("=")) {
+            if (operator == null)
+                return;
+
+            B = displayLabel.getText();
+            double numA = Double.parseDouble(A);
+            double numB = Double.parseDouble(B);
+            double result;
+
+            switch (operator) {
+                case "+" -> result = numA + numB;
+                case "-" -> result = numA - numB;
+                case "×" -> result = numA * numB;
+                case "÷" -> {
+                    if (numB == 0) {
+                        displayLabel.setText("Error");
+                        clearAll();
+                        return;
+                    }
+                    result = numA / numB;
+                }
+                default -> {
+                    return;
+                }
+            }
+
+            displayLabel.setText(removeZeroDecimal(result));
+            isResult = true;
+            clearAll();
+        } else {
+            if (operator == null) {
+                A = displayLabel.getText();
+                displayLabel.setText("0");
+                B = "0";
+            }
+            operator = value;
+            isResult = false;
+        }
+    }
+
+    private void handleTopSymbol(String value) {
+        switch (value) {
+            case "AC" -> {
+                clearAll();
+                displayLabel.setText("0");
+            }
+            case "+/-" -> {
+                double num = Double.parseDouble(displayLabel.getText());
+                displayLabel.setText(removeZeroDecimal(num * -1));
+                isResult = true;
+            }
+            case "%" -> {
+                double num = Double.parseDouble(displayLabel.getText());
+                displayLabel.setText(removeZeroDecimal(num / 100));
+                isResult = true;
+            }
+        }
+    }
+
+    private void handleInput(String value) {
+        switch (value) {
+            case "." -> {
+                if (isResult) {
+                    displayLabel.setText("");
+                    isResult = false;
+                } else if (!displayLabel.getText().contains(".")) {
+                    displayLabel.setText(displayLabel.getText() + value);
+                }
+            }
+            case "√" -> {
+                double num = Double.parseDouble(displayLabel.getText());
+                if (num >= 0) {
+                    displayLabel.setText(removeZeroDecimal(Math.sqrt(num)));
+                    isResult = true;
+                }
+            }
+            default -> {
+                if ("0123456789".contains(value)) {
+                    if (isResult) {
+                        displayLabel.setText(value);
+                        isResult = false;
+                    } else if (displayLabel.getText().equals("0")) {
+                        displayLabel.setText(value);
+                    } else {
+                        displayLabel.setText(displayLabel.getText() + value);
+                    }
+                }
+            }
+        }
+    }
+
+    private void clearAll() {
         A = "0";
         operator = null;
         B = null;
     }
 
-    String removeZeroDecimal(double numDisplay) {
+    private String removeZeroDecimal(double numDisplay) {
         if (numDisplay % 1 == 0) {
             return Integer.toString((int) numDisplay);
         }
